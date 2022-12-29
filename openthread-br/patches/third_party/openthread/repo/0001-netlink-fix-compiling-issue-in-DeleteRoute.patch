@@ -1,0 +1,29 @@
+From d6eb6377123d88cda78393408ddff8122467a2ad Mon Sep 17 00:00:00 2001
+From: stonez <quic_stonez@quicinc.com>
+Date: Wed, 23 Nov 2022 17:28:39 +0800
+Subject: [PATCH 1/2] [netlink] fix compiling issue in DeleteRoute
+
+NLM_F_NONREC attributt is not supported in linux-4.4
+
+Signed-off-by: Stone Zhang <quic_stonez@quicinc.com>
+
+:100644 100644 192be59... f996589... M	src/posix/platform/netif.cpp
+
+diff --git a/src/posix/platform/netif.cpp b/src/posix/platform/netif.cpp
+index 192be59..f996589 100644
+--- a/src/posix/platform/netif.cpp
++++ b/src/posix/platform/netif.cpp
+@@ -641,8 +641,8 @@ static otError DeleteRoute(const otIp6Prefix &aPrefix)
+ 
+     VerifyOrExit(netifIdx > 0, error = OT_ERROR_INVALID_STATE);
+     VerifyOrExit(sNetlinkFd >= 0, error = OT_ERROR_INVALID_STATE);
+-
+-    req.header.nlmsg_flags = NLM_F_REQUEST | NLM_F_ACK | NLM_F_NONREC;
++    // NLM_F_NONREC not supported in linux-4.4
++    req.header.nlmsg_flags = NLM_F_REQUEST | NLM_F_ACK;
+ 
+     req.header.nlmsg_len  = NLMSG_LENGTH(sizeof(rtmsg));
+     req.header.nlmsg_type = RTM_DELROUTE;
+-- 
+2.7.4
+

@@ -1,0 +1,27 @@
+From 5a720152a39726181093f6143c372da93948a932 Mon Sep 17 00:00:00 2001
+From: stonez <quic_stonez@quicinc.com>
+Date: Wed, 23 Nov 2022 17:36:58 +0800
+Subject: [PATCH 2/2] [posix] disable backtrace by default
+
+QSDK use uclibc and do not support backtrace
+
+Signed-off-by: Stone Zhang <quic_stonez@quicinc.com>
+
+:100644 100644 891ad7f... d8204ff... M	src/posix/platform/openthread-posix-config.h
+
+diff --git a/src/posix/platform/openthread-posix-config.h b/src/posix/platform/openthread-posix-config.h
+index 891ad7f..d8204ff 100644
+--- a/src/posix/platform/openthread-posix-config.h
++++ b/src/posix/platform/openthread-posix-config.h
+@@ -311,7 +311,7 @@
+  *
+  */
+ #ifndef OPENTHREAD_POSIX_CONFIG_BACKTRACE_ENABLE
+-#define OPENTHREAD_POSIX_CONFIG_BACKTRACE_ENABLE 1
++#define OPENTHREAD_POSIX_CONFIG_BACKTRACE_ENABLE 0
+ #endif
+ 
+ /**
+-- 
+2.7.4
+

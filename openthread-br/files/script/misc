@@ -1,0 +1,80 @@
+#
+# Copyright (c) 2023, Qualcomm Innovation Center, Inc. All rights reserved.
+#
+# Permission to use, copy, modify, and/or distribute this software for any
+# purpose with or without fee is hereby granted, provided that the above
+# copyright notice and this permission notice appear in all copies.
+#
+# THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+# WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+# MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+# ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+# WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+# ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+# OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+#
+
+ap_ssid=qca4531_ap
+
+check_wlan_connected()
+{
+    local result=$(iwconfig wlan0 | grep qca4531)
+    echo $result
+
+    if [[ "$result" != "" ]]
+    then
+         echo OTBR connected to AP
+         return 0
+    else
+         echo OTBR disconnected to AP
+         return 1
+    fi
+}
+
+check_otbr_state()
+{
+    result=$(ot-ctl state | grep leader)
+    echo $result
+
+    if [[ "$result" != "" ]]
+    then
+         echo OTBR work as leader
+         return 0
+    else
+         echo OTBR state : $result
+         return 1
+    fi
+}
+
+waiting_wlan_connected()
+{
+    seconds=1
+    while [ $seconds -le 120 ]
+    do
+        result=$(iw wlan0 link | grep Connected)
+        if [[ "$result" != "" ]]
+        then
+            echo OTBR $result
+            break
+	fi
+        let seconds+=2
+        sleep 2
+    done
+
+    if [ $seconds -le 120 ]
+    then
+        echo    WLAN association success $seconds.
+    else
+        echo "OTBR connect to AP timeout"
+        exit 1
+    fi
+}
+
+test_input_parame()
+{
+if [ ! -n "$1" ] ;then
+    echo "you have not input a word!"
+else
+    echo "the word you input is $1"
+fi
+}

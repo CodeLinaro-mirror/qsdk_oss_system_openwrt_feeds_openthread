@@ -1,0 +1,123 @@
+#
+# Copyright (c) 2023, Qualcomm Innovation Center, Inc. All rights reserved.
+#
+# Permission to use, copy, modify, and/or distribute this software for any
+# purpose with or without fee is hereby granted, provided that the above
+# copyright notice and this permission notice appear in all copies.
+#
+# THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+# WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+# MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+# ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+# WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+# ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+# OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+#
+
+OTBRDIR=/etc/otbr/script
+
+. $OTBRDIR/initrc
+. $OTBRDIR/nat64
+. $OTBRDIR/firewall
+
+qca4531_setup()
+{
+    if [ -f /etc/otbr/script/.setup ]; then
+        :
+    else
+        # update network configuration
+        sh -c 'echo " " >>/etc/config/network'
+        sh -c 'echo "config interface 'nat64' " >>/etc/config/network'
+        sh -c 'echo "        option proto 'tayga' " >>/etc/config/network'
+        sh -c 'echo "        option ifname 'nat64' " >>/etc/config/network'
+        sh -c 'echo "        option ipv4_addr '192.168.255.1' " >>/etc/config/network'
+        sh -c 'echo "        option ipv6_addr 'fdaa:bb:1::1' " >>/etc/config/network'
+        sh -c 'echo "        option prefix '64:ff9b::/96' " >>/etc/config/network'
+        sh -c 'echo "        option dynamic_pool '192.168.255.0/24' " >>/etc/config/network'
+        /etc/init.d/network restart
+        sleep 6
+# update rt_tables
+        sh -c 'echo "88 openthread" >>/etc/iproute2/rt_tables'
+
+# update network core configuration
+        sh -c 'echo "" >>/etc/sysctl.conf'
+        sh -c 'echo "# OpenThread configuration" >>/etc/sysctl.conf'
+        sh -c 'echo "net.ipv6.conf.wlan0.accept_ra=2" >>/etc/sysctl.conf'
+        sh -c 'echo "net.ipv6.conf.wlan0.accept_ra_rt_info_max_plen=64" >>/etc/sysctl.conf'
+        sh -c 'echo "net.core.optmem_max=65536" >>/etc/sysctl.conf'
+        sh -c 'sysctl -p /etc/sysctl.conf'
+        touch /etc/otbr/script/.setup
+    fi
+}
+
+otbr_setup()
+{
+    qca4531_setup
+    if [ -f /run/.run ]; then
+        echo -e "otbr setup done."
+    else
+        /etc/init.d/odhcpd start
+        firewall_start
+        nat64_start
+        rm -f /run
+        ln -s /var/run/ /run
+        touch /run/.run
+    fi
+}
+
+start_openthread()
+{
+    ot-ctl dataset init new
+    ot-ctl dataset channel 16
+    ot-ctl dataset panid 0x1234
+    ot-ctl dataset extpanid 1111111122222222
+    ot-ctl dataset networkname OpenThreadTest
+    ot-ctl dataset networkkey 00112233445566778899aabbccddeeff
+    ot-ctl dataset commit active
+    sleep 1
+    ot-ctl ifconfig up
+    ot-ctl thread start
+    ot-ctl state
+    sleep 15
+    ot-ctl prefix add fd11:22::/64 pasor
+    ot-ctl netdata register
+}
+
+otbr_stop()
+{
+     killall $BIN
+}
+
+stop()
+{
+    otbr_stop
+}
+
+start()
+{
+    otbr_setup
+    $BIN $OPTIONS &
+    sleep 6
+#    waiting_wlan_connected
+    start_openthread
+}
+
+enable()
+{
+    chmod 777 /etc/otbr/script/openthread
+    rm -f /etc/rc.d/S99openthread
+    ln -s /etc/otbr/script/openthread /etc/rc.d/S99openthread
+}
+
+disable()
+{
+    rm -f /etc/rc.d/S99openthread
+}
+
+case "$1" in
+    start) start;;
+    stop) stop;;
+    enable) enable;;
+    disable) disable;;
+esac
+

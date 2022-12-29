@@ -1,0 +1,30 @@
+From 893bb3d007d197bbd136879d30eaa29bc6077074 Mon Sep 17 00:00:00 2001
+From: stonez <quic_stonez@quicinc.com>
+Date: Thu, 29 Dec 2022 10:21:54 +0800
+Subject: [PATCH 3/3] [cmake] change opthread network dataset location
+
+After openthread network is formed, the configuration
+information should be saved in a non-volatile memory.
+The default loaction set in CMakelist is a temporary
+ram space on QCA4531 platform.
+
+Signed-off-by: Stone Zhang <quic_stonez@quicinc.com>
+
+:100644 100644 02a8b8d... dd4f0ff... M	third_party/openthread/CMakeLists.txt
+
+diff --git a/third_party/openthread/CMakeLists.txt b/third_party/openthread/CMakeLists.txt
+index 02a8b8d..dd4f0ff 100644
+--- a/third_party/openthread/CMakeLists.txt
++++ b/third_party/openthread/CMakeLists.txt
+@@ -91,7 +91,7 @@ set(OT_NAT64_TRANSLATOR ${OTBR_NAT64} CACHE BOOL "enable NAT64 translator" FORCE
+ set(OT_NAT64_BORDER_ROUTING ${OTBR_NAT64} CACHE BOOL "enable NAT64 in border routing manager" FORCE)
+ 
+ if (NOT OT_POSIX_SETTINGS_PATH)
+-    set(OT_POSIX_SETTINGS_PATH "\"/var/lib/thread\"" CACHE STRING "set the directory to store Thread data" FORCE)
++    set(OT_POSIX_SETTINGS_PATH "\"/etc/otbr\"" CACHE STRING "set the directory to store Thread data" FORCE)
+ endif()
+ 
+ add_subdirectory(repo EXCLUDE_FROM_ALL)
+-- 
+2.7.4
+

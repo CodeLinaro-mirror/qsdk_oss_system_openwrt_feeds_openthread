@@ -1,0 +1,137 @@
+From 68fbad6623fc2be143fa61b65df7433bfff8e93a Mon Sep 17 00:00:00 2001
+From: stonez <quic_stonez@quicinc.com>
+Date: Thu, 29 Dec 2022 10:13:17 +0800
+Subject: [PATCH 1/3] fix compile issue for Ubus unmatch
+
+some Ubus related interface is not match between
+OTBR and qsdk.
+
+Signed-off-by: Stone Zhang <quic_stonez@quicinc.com>
+
+:100644 100644 7977a39... e374a3b... M	src/openwrt/ubus/otubus.cpp
+
+diff --git a/src/openwrt/ubus/otubus.cpp b/src/openwrt/ubus/otubus.cpp
+index 7977a39..e374a3b 100644
+--- a/src/openwrt/ubus/otubus.cpp
++++ b/src/openwrt/ubus/otubus.cpp
+@@ -45,6 +45,7 @@
+ 
+ #include "common/logging.hpp"
+ #include "ncp/ncp_openthread.hpp"
++#include <unistd.h>
+ 
+ namespace otbr {
+ namespace ubus {
+@@ -166,46 +167,46 @@ static const struct blobmsg_policy mgmtsetPolicy[MGMTSET_MAX] = {
+ };
+ 
+ static const struct ubus_method otbrMethods[] = {
+-    {"scan", &UbusServer::UbusScanHandler, 0, 0, nullptr, 0},
+-    {"channel", &UbusServer::UbusChannelHandler, 0, 0, nullptr, 0},
+-    {"setchannel", &UbusServer::UbusSetChannelHandler, 0, 0, setChannelPolicy, ARRAY_SIZE(setChannelPolicy)},
+-    {"networkname", &UbusServer::UbusNetworknameHandler, 0, 0, nullptr, 0},
+-    {"setnetworkname", &UbusServer::UbusSetNetworknameHandler, 0, 0, setNetworknamePolicy,
++    {"scan", &UbusServer::UbusScanHandler, 0, nullptr, 0},
++    {"channel", &UbusServer::UbusChannelHandler, 0, nullptr, 0},
++    {"setchannel", &UbusServer::UbusSetChannelHandler, 0, setChannelPolicy, ARRAY_SIZE(setChannelPolicy)},
++    {"networkname", &UbusServer::UbusNetworknameHandler, 0, nullptr, 0},
++    {"setnetworkname", &UbusServer::UbusSetNetworknameHandler, 0, setNetworknamePolicy,
+      ARRAY_SIZE(setNetworknamePolicy)},
+-    {"state", &UbusServer::UbusStateHandler, 0, 0, nullptr, 0},
+-    {"panid", &UbusServer::UbusPanIdHandler, 0, 0, nullptr, 0},
+-    {"setpanid", &UbusServer::UbusSetPanIdHandler, 0, 0, setPanIdPolicy, ARRAY_SIZE(setPanIdPolicy)},
+-    {"rloc16", &UbusServer::UbusRloc16Handler, 0, 0, nullptr, 0},
+-    {"extpanid", &UbusServer::UbusExtPanIdHandler, 0, 0, nullptr, 0},
+-    {"setextpanid", &UbusServer::UbusSetExtPanIdHandler, 0, 0, setExtPanIdPolicy, ARRAY_SIZE(setExtPanIdPolicy)},
+-    {"networkkey", &UbusServer::UbusNetworkkeyHandler, 0, 0, nullptr, 0},
+-    {"setnetworkkey", &UbusServer::UbusSetNetworkkeyHandler, 0, 0, setNetworkkeyPolicy,
++    {"state", &UbusServer::UbusStateHandler, 0, nullptr, 0},
++    {"panid", &UbusServer::UbusPanIdHandler, 0, nullptr, 0},
++    {"setpanid", &UbusServer::UbusSetPanIdHandler, 0, setPanIdPolicy, ARRAY_SIZE(setPanIdPolicy)},
++    {"rloc16", &UbusServer::UbusRloc16Handler, 0, nullptr, 0},
++    {"extpanid", &UbusServer::UbusExtPanIdHandler, 0, nullptr, 0},
++    {"setextpanid", &UbusServer::UbusSetExtPanIdHandler, 0, setExtPanIdPolicy, ARRAY_SIZE(setExtPanIdPolicy)},
++    {"networkkey", &UbusServer::UbusNetworkkeyHandler, 0, nullptr, 0},
++    {"setnetworkkey", &UbusServer::UbusSetNetworkkeyHandler, 0, setNetworkkeyPolicy,
+      ARRAY_SIZE(setNetworkkeyPolicy)},
+-    {"pskc", &UbusServer::UbusPskcHandler, 0, 0, nullptr, 0},
+-    {"setpskc", &UbusServer::UbusSetPskcHandler, 0, 0, setPskcPolicy, ARRAY_SIZE(setPskcPolicy)},
+-    {"threadstart", &UbusServer::UbusThreadStartHandler, 0, 0, nullptr, 0},
+-    {"threadstop", &UbusServer::UbusThreadStopHandler, 0, 0, nullptr, 0},
+-    {"neighbor", &UbusServer::UbusNeighborHandler, 0, 0, nullptr, 0},
+-    {"parent", &UbusServer::UbusParentHandler, 0, 0, nullptr, 0},
+-    {"mode", &UbusServer::UbusModeHandler, 0, 0, nullptr, 0},
+-    {"setmode", &UbusServer::UbusSetModeHandler, 0, 0, setModePolicy, ARRAY_SIZE(setModePolicy)},
+-    {"partitionid", &UbusServer::UbusPartitionIdHandler, 0, 0, nullptr, 0},
+-    {"leave", &UbusServer::UbusLeaveHandler, 0, 0, nullptr, 0},
+-    {"leaderdata", &UbusServer::UbusLeaderdataHandler, 0, 0, nullptr, 0},
+-    {"networkdata", &UbusServer::UbusNetworkdataHandler, 0, 0, nullptr, 0},
+-    {"commissionerstart", &UbusServer::UbusCommissionerStartHandler, 0, 0, nullptr, 0},
+-    {"joinernum", &UbusServer::UbusJoinerNumHandler, 0, 0, nullptr, 0},
+-    {"joinerremove", &UbusServer::UbusJoinerRemoveHandler, 0, 0, nullptr, 0},
+-    {"macfiltersetstate", &UbusServer::UbusMacfilterSetStateHandler, 0, 0, macfilterSetStatePolicy,
++    {"pskc", &UbusServer::UbusPskcHandler, 0, nullptr, 0},
++    {"setpskc", &UbusServer::UbusSetPskcHandler, 0, setPskcPolicy, ARRAY_SIZE(setPskcPolicy)},
++    {"threadstart", &UbusServer::UbusThreadStartHandler, 0, nullptr, 0},
++    {"threadstop", &UbusServer::UbusThreadStopHandler, 0, nullptr, 0},
++    {"neighbor", &UbusServer::UbusNeighborHandler, 0, nullptr, 0},
++    {"parent", &UbusServer::UbusParentHandler, 0, nullptr, 0},
++    {"mode", &UbusServer::UbusModeHandler, 0, nullptr, 0},
++    {"setmode", &UbusServer::UbusSetModeHandler, 0, setModePolicy, ARRAY_SIZE(setModePolicy)},
++    {"partitionid", &UbusServer::UbusPartitionIdHandler, 0, nullptr, 0},
++    {"leave", &UbusServer::UbusLeaveHandler, 0, nullptr, 0},
++    {"leaderdata", &UbusServer::UbusLeaderdataHandler, 0, nullptr, 0},
++    {"networkdata", &UbusServer::UbusNetworkdataHandler, 0, nullptr, 0},
++    {"commissionerstart", &UbusServer::UbusCommissionerStartHandler, 0, nullptr, 0},
++    {"joinernum", &UbusServer::UbusJoinerNumHandler, 0, nullptr, 0},
++    {"joinerremove", &UbusServer::UbusJoinerRemoveHandler, 0, nullptr, 0},
++    {"macfiltersetstate", &UbusServer::UbusMacfilterSetStateHandler, 0, macfilterSetStatePolicy,
+      ARRAY_SIZE(macfilterSetStatePolicy)},
+-    {"macfilteradd", &UbusServer::UbusMacfilterAddHandler, 0, 0, macfilterAddPolicy, ARRAY_SIZE(macfilterAddPolicy)},
+-    {"macfilterremove", &UbusServer::UbusMacfilterRemoveHandler, 0, 0, macfilterRemovePolicy,
++    {"macfilteradd", &UbusServer::UbusMacfilterAddHandler, 0, macfilterAddPolicy, ARRAY_SIZE(macfilterAddPolicy)},
++    {"macfilterremove", &UbusServer::UbusMacfilterRemoveHandler, 0, macfilterRemovePolicy,
+      ARRAY_SIZE(macfilterRemovePolicy)},
+-    {"macfilterclear", &UbusServer::UbusMacfilterClearHandler, 0, 0, nullptr, 0},
+-    {"macfilterstate", &UbusServer::UbusMacfilterStateHandler, 0, 0, nullptr, 0},
+-    {"macfilteraddr", &UbusServer::UbusMacfilterAddrHandler, 0, 0, nullptr, 0},
+-    {"joineradd", &UbusServer::UbusJoinerAddHandler, 0, 0, addJoinerPolicy, ARRAY_SIZE(addJoinerPolicy)},
+-    {"mgmtset", &UbusServer::UbusMgmtsetHandler, 0, 0, mgmtsetPolicy, ARRAY_SIZE(mgmtsetPolicy)},
++    {"macfilterclear", &UbusServer::UbusMacfilterClearHandler, 0, nullptr, 0},
++    {"macfilterstate", &UbusServer::UbusMacfilterStateHandler, 0, nullptr, 0},
++    {"macfilteraddr", &UbusServer::UbusMacfilterAddrHandler, 0, nullptr, 0},
++    {"joineradd", &UbusServer::UbusJoinerAddHandler, 0, addJoinerPolicy, ARRAY_SIZE(addJoinerPolicy)},
++    {"mgmtset", &UbusServer::UbusMgmtsetHandler, 0, mgmtsetPolicy, ARRAY_SIZE(mgmtsetPolicy)},
+ };
+ 
+ static struct ubus_object_type otbrObjType = {"otbr_prog", 0, otbrMethods, ARRAY_SIZE(otbrMethods)};
+@@ -323,7 +324,7 @@ int UbusServer::UbusScanHandlerDetail(struct ubus_context *     aContext,
+     sUbusServerInstance->ProcessScan();
+ 
+     eventNum = 1;
+-    retval   = write(sUbusEfd, &eventNum, sizeof(uint64_t));
++    retval = eventfd_write (sUbusEfd, eventNum);
+     if (retval != sizeof(uint64_t))
+     {
+         error = OT_ERROR_FAILED;
+@@ -673,7 +674,7 @@ int UbusServer::UbusLeaveHandlerDetail(struct ubus_context *     aContext,
+     otInstanceFactoryReset(mController->GetInstance());
+ 
+     eventNum = 1;
+-    retval   = write(sUbusEfd, &eventNum, sizeof(uint64_t));
++	retval = eventfd_write (sUbusEfd, eventNum);
+     if (retval != sizeof(uint64_t))
+     {
+         error = OT_ERROR_FAILED;
+@@ -1832,7 +1833,7 @@ void UBusAgent::Process(const MainloopContext &aMainloop)
+ 
+     if (FD_ISSET(otbr::ubus::sUbusEfd, &aMainloop.mReadFdSet))
+     {
+-        retval = read(otbr::ubus::sUbusEfd, &num, sizeof(uint64_t));
++		retval = eventfd_read (otbr::ubus::sUbusEfd, &num);
+         if (retval != sizeof(uint64_t))
+         {
+             perror("read ubus eventfd failed\n");
+-- 
+2.7.4
+
