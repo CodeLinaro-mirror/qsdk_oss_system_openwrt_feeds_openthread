@@ -37,7 +37,6 @@ IPV6_TUN_ADDR=fdaa:bb:1::2
 IPV6_PREFIX=64:ff9b::/96
 DYNAMIC_POOL=192.168.255.0/24
 
-WLAN_IFNAMES=wlan0
 
 TUN_DEVICE=tayga-nat64
 
@@ -52,7 +51,7 @@ tayga_start()
 
 nat44_start()
 {
-	iptables -t nat -A POSTROUTING -o $WLAN_IFNAMES -j MASQUERADE
+    iptables -t nat -A POSTROUTING -o $INFRA_IF -j MASQUERADE
 }
 
 

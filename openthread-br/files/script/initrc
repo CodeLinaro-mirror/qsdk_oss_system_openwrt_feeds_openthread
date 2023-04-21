@@ -34,8 +34,7 @@ set -uo pipefail
 #############################################################
 # platform configuration
 #############################################################
-ap_ssid=qca4531_ap
-OTBRDIR=/etc/otbr/script
+
 INFRA_IF=wlan0
 TTY=ttyACM0
 BIN=otbr-agent
