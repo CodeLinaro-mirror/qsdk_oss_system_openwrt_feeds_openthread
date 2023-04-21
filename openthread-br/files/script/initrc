@@ -27,7 +27,7 @@
 #  POSSIBILITY OF SUCH DAMAGE.
 #
 
-set -euxo pipefail
+set -uo pipefail
 
 #cd "$(dirname "$0")/.."
 

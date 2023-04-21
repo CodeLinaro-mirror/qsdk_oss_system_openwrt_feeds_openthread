@@ -31,7 +31,7 @@
 THREAD_IF="wpan0"
 OTBR_FORWARD_INGRESS_CHAIN="OTBR_FORWARD_INGRESS"
 
-set -euxo pipefail
+#set -euxo pipefail
 
 ipset_destroy_if_exist()
 {
