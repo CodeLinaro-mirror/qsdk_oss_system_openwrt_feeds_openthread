@@ -21,6 +21,30 @@ OTBRDIR=/etc/otbr/script
 . $OTBRDIR/nat64
 . $OTBRDIR/firewall
 
+waiting_wlan_connected()
+{
+    seconds=1
+    while [ $seconds -le 43200 ]
+    do
+        result=$(iw wlan0 link | grep Connected)
+        if [[ "$result" != "" ]]
+        then
+            echo OTBR $result
+            break
+        fi
+        let seconds+=2
+        sleep 2
+    done
+
+    if [ $seconds -le 43200 ]
+    then
+        echo   Wlan association success $seconds.
+    else
+        echo "OTBR connect to AP timeout"
+        exit 1
+    fi
+}
+
 qca4531_setup()
 {
     if [ -f /etc/otbr/script/.setup ]; then
@@ -37,10 +61,10 @@ qca4531_setup()
         sh -c 'echo "        option dynamic_pool '192.168.255.0/24' " >>/etc/config/network'
         /etc/init.d/network restart
         sleep 6
-	# update rt_tables
+        # update rt_tables
         sh -c 'echo "88 openthread" >>/etc/iproute2/rt_tables'
 
-	# update network core configuration
+        # update network core configuration
         sh -c 'echo "" >>/etc/sysctl.conf'
         sh -c 'echo "# OpenThread configuration" >>/etc/sysctl.conf'
         sh -c 'echo "net.ipv6.conf.wlan0.accept_ra=2" >>/etc/sysctl.conf'
@@ -66,35 +90,46 @@ otbr_setup()
     fi
 }
 
+form_thread_network()
+{
+    if [ -f /etc/otbr/script/.form ]; then
+        echo -e "otbr re-start."
+    else
+        sleep 5
+        echo $(date) dataset init new ... >> /tmp/otbr.log
+        ot-ctl dataset init new  >> /tmp/otbr.log 2>&1
+        echo $(date) dataset channel $thread_chan... >> /tmp/otbr.log
+        ot-ctl dataset channel $thread_chan
+        echo $(date) dataset panid ... >> /tmp/otbr.log
+        ot-ctl dataset panid $thread_panid
+        echo $(date) dataset extpanid ... >> /tmp/otbr.log
+        ot-ctl dataset extpanid $thread_extpanid
+        echo $(date) dataset networkname ... >> /tmp/otbr.log
+        ot-ctl dataset networkname $thread_networkname
+        echo $(date) dataset networkkey ... >> /tmp/otbr.log
+        ot-ctl dataset networkkey $thread_networkkey
+        echo $(date) dataset commit active ... >> /tmp/otbr.log
+        ot-ctl dataset commit active
+        sleep 1
+        touch /etc/otbr/script/.form
+    fi
+}
+
 start_openthread()
 {
-    echo $(date) dataset init new ... >> /tmp/otbr.log
-    echo $(date) >> /tmp/test
-    ot-ctl dataset init new  >> /tmp/otbr.log 2>&1
-    echo $(date) >> /tmp/otbr.log
-    ot-ctl dataset channel 16
-    echo $(date) >> /tmp/otbr.log
-    ot-ctl dataset panid 0x1234
-    echo $(date) >> /tmp/otbr.log
-    ot-ctl dataset extpanid 1111111122222222
-    echo $(date) >> /tmp/otbr.log
-    ot-ctl dataset networkname OpenThreadTest
-    echo $(date) >> /tmp/otbr.log
-    ot-ctl dataset networkkey 00112233445566778899aabbccddeeff
-    echo $(date) >> /tmp/otbr.log
-    ot-ctl dataset commit active
-    echo $(date) >> /tmp/otbr.log
-    sleep 1
+    echo $(date) ifconfig up ... >> /tmp/otbr.log
     ot-ctl ifconfig up
-    echo $(date) >> /tmp/otbr.log
+    echo $(date) start thread ... >> /tmp/otbr.log
     ot-ctl thread start
-    echo $(date) >> /tmp/otbr.log
     ot-ctl state
-    echo $(date) waiting thread start ..... 10s >> /tmp/otbr.log
+    echo $(date) waiting thread start ... 10s >> /tmp/otbr.log
     sleep 10
-    ot-ctl prefix add fd11:22::/64 pasor
+    echo $(date) add global ipv6 prefix $global_ip6prefix ... >> /tmp/otbr.log
+    ot-ctl prefix add $global_ip6prefix pasor
+    sleep 1
+    echo $(date) register netdata  ... >> /tmp/otbr.log
     ot-ctl netdata register
-    echo $(date) start openthread done. >> /tmp/otbr.log
+    echo $(date) thread network start  ... done. >> /tmp/otbr.log
 }
 
 otbr_stop()
@@ -109,14 +144,15 @@ stop()
 
 start()
 {
-    sleep 30
     echo $(date) ------ otbr_setup > /tmp/otbr.log
     otbr_setup
-    echo $(date) ------ otbr-agent >> /tmp/otbr.log
+    waiting_wlan_connected
+    echo $(date) ------ start otbr-agent >> /tmp/otbr.log
     $BIN $OPTIONS &
-    echo $(date) ------ start OTBR after 10s>> /tmp/otbr.log
-    sleep 10
-    echo $(date) ------ ready to start OTBR ...>> /tmp/otbr.log
+    echo $(date) ------ otbr-agent running ... >> /tmp/otbr.log
+    echo $(date) ------ form openthread network ...>> /tmp/otbr.log
+    form_thread_network
+    echo $(date) ------ start openthread network ...>> /tmp/otbr.log
     start_openthread
     echo $(date) OTBR is RUNNING ... >> /tmp/otbr.log
 }
