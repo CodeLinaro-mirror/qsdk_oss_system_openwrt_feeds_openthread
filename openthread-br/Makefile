@@ -35,16 +35,16 @@ PKG_LICENSE_FILES:=LICENSE
 PKG_RELEASE:=1
 PKG_VERSION:=1.0
 
-PKG_SOURCE_PROTO:=git
-PKG_SOURCE_URL:=https://github.com/openthread/ot-br-posix.git
+PKG_OTBR_SOURCE_URL:=https://git.codelinaro.org/clo/qsdk/ot-br-posix.git
 PKG_SOURCE_SUBDIR:=${PKG_NAME}-${PKG_VERSION}
 PKG_SOURCE_VERSION:=32a77795339da1e6b38fe8f01ddcfa5768fc6577
 PKG_SOURCE:=${PKG_NAME}-${PKG_SOURCE_VERSION}.tar.gz
+PKG_SUBMODULE:=third_party/cJSON/repo third_party/http-parser/repo
 
 CUR_DIR:=$(shell pwd)
 CUR_MK:=$(filter-out Makefile,$(firstword $(MAKEFILE_LIST)))
 OPENTHREAD_DIR:=third_party/openthread
-OPENTHREAD_URL:=https://github.com/openthread/openthread.git
+OPENTHREAD_URL:=https://git.codelinaro.org/clo/qsdk/open-thread/openthread.git
 OPENTHREAD_VERSION:=4e83caf42d8d3f30798523a53dfbad4ff15cfdc8
 
 include $(INCLUDE_DIR)/package.mk
@@ -79,6 +79,25 @@ define Package/openthread-br/description
     A Thread border router for POSIX-based platforms.
 endef
 
+define Download_OTBR
+  $(eval $(Download/Defaults))
+
+  $(foreach dep,$(DOWNLOAD_RDEP),
+      $(dep): $(DL_DIR)/$(PKG_SOURCE)
+    	)
+
+  download: $(DL_DIR)/$(PKG_SOURCE)
+
+  $(DL_DIR)/$(PKG_SOURCE):
+	git clone $(PKG_OTBR_SOURCE_URL) $(TMP_DIR)/dl/$(PKG_SOURCE_SUBDIR)
+	cd $(TMP_DIR)/dl/$(PKG_SOURCE_SUBDIR) && git checkout $(PKG_SOURCE_VERSION)
+	cd $(TMP_DIR)/dl/$(PKG_SOURCE_SUBDIR) && git submodule update --init --recursive $(PKG_SUBMODULE)
+	cd $(TMP_DIR)/dl && $(call dl_pack,$(TMP_DIR)/dl/$(PKG_SOURCE),$(PKG_SOURCE_SUBDIR))
+	mv $(TMP_DIR)/dl/$(PKG_SOURCE) $(DL_DIR)/
+endef
+
+$(eval $(call Download_OTBR, $(PKG_NAME)))
+
 define Build/Prepare
 	@echo CUR_DIR=$(CUR_DIR)
 	@echo PKG_BUILD_DIR=$(PKG_BUILD_DIR)
@@ -89,7 +108,7 @@ define Build/Prepare
 	if [ ! -f "$(DL_DIR)/openthread-$(OPENTHREAD_VERSION).tar.gz" ]; then \
 		mkdir -p $(TMP_DIR)/dl && cd $(TMP_DIR)/dl && rm -rf ./openthread && \
 		git clone $(OPENTHREAD_URL) && cd openthread && \
-		git checkout $(OPENTHREAD_VERSION) && \
+		git checkout -f $(OPENTHREAD_VERSION) && \
 		patch -d $(TMP_DIR)/dl/openthread -p1 < $(CUR_DIR)/$(PATCH_DIR)/$(OPENTHREAD_DIR)/repo/0001-netlink-fix-compiling-issue-in-DeleteRoute.patch && \
 		patch -d $(TMP_DIR)/dl/openthread -p1 < $(CUR_DIR)/$(PATCH_DIR)/$(OPENTHREAD_DIR)/repo/0002-posix-disable-backtrace-by-default.patch && \
 		cd $(TMP_DIR)/dl && tar -czf openthread-$(OPENTHREAD_VERSION).tar.gz openthread && \
